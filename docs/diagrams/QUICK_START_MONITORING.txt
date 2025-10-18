@@ -1,0 +1,106 @@
+╔═══════════════════════════════════════════════════════════════════════════╗
+║                  HOW TO MONITOR REMEDIATION IN PROGRESS                   ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+🎯 QUICK ANSWER: Open these 3 things at the same time!
+
+┌───────────────────────────────────────────────────────────────────────────┐
+│ 1️⃣  JIRA TICKET IN BROWSER (Best for seeing results)                     │
+│    → Open: https://accu-knox.atlassian.net/browse/JIRATEST-1765720       │
+│    → Watch the Comments/Activity section                                  │
+│    → Automated comments appear within 10-15 seconds                       │
+│    → Look for: "🎯 Auto-remediation process started..."                  │
+│                "✅ Auto-remediation completed successfully!"              │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌───────────────────────────────────────────────────────────────────────────┐
+│ 2️⃣  YOUR CURRENT TERMINAL (Where server is running)                      │
+│    You'll see logs like:                                                  │
+│    📥 POST /webhook/jira HTTP/1.1" 200                                    │
+│    🎯 Processing ticket: JIRATEST-123                                     │
+│    🔍 Analyzing with OpenAI...                                            │
+│    ⚙️  Remediating S3 bucket...                                           │
+│    ✅ Successfully blocked public access                                  │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌───────────────────────────────────────────────────────────────────────────┐
+│ 3️⃣  MONITORING TERMINAL (Optional but awesome!)                          │
+│    Open new terminal and run:                                             │
+│                                                                            │
+│    cd /home/ayush/Desktop/auto_remediate                                  │
+│    ./monitor_remediation.sh                                               │
+│                                                                            │
+│    Shows colored, filtered logs in real-time!                             │
+└───────────────────────────────────────────────────────────────────────────┘
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⏱️  WHAT TO EXPECT (Timeline):
+
+0:00  → You change ticket status to "In Progress"
+0:01  → Webhook received: POST /webhook/jira HTTP/1.1" 200
+0:02  → Processing starts: "Processing ticket: JIRATEST-123"
+0:03  → Jira comment: "Auto-remediation process started..."
+0:05  → Analyzing: "Analyzing with OpenAI..."
+0:08  → Fixing: "Remediating S3 bucket..."
+0:10  → Complete: "Successfully blocked public access"
+0:11  → Jira comment: "✅ Auto-remediation completed successfully!"
+
+TOTAL TIME: ~10-15 seconds ⚡
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚦 STATUS INDICATORS:
+
+✅ SUCCESS: "✅" emoji in Jira comment + "Successfully" in logs
+❌ FAILED: "❌" emoji in Jira comment + "Error" or "Failed" in logs
+⚠️  MANUAL: "⚠️" emoji when it needs human intervention
+🎯 STARTED: "Auto-remediation process started..." comment appears
+📥 RECEIVED: "POST /webhook/jira HTTP/1.1" 200" in logs
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🛠️  USEFUL COMMANDS:
+
+# Check system status and recent activity
+python check_status.py
+
+# Watch logs with colors
+./monitor_remediation.sh
+
+# Check specific ticket
+python check_ticket.py JIRATEST-1765720
+
+# View recent logs
+tail -20 server.log
+
+# Filter for important events
+tail -f server.log | grep -E "Processing|Remediation|Successfully|Error"
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📊 VERIFY WEBHOOK IS WORKING:
+
+In Jira:
+1. Go to: Settings ⚙️ → System → WebHooks
+2. Click: "Auto-Remediation System"
+3. Scroll to: "Recent Deliveries"
+4. Look for: ✅ 200 OK (means webhook working!)
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🧪 TEST IT NOW:
+
+1. Open Jira ticket in browser
+2. Keep this terminal visible
+3. Change ticket status to "In Progress"
+4. Watch both screens!
+
+Within seconds you'll see:
+→ Terminal shows processing
+→ Jira shows automated comments
+→ Done! 🎉
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Read full guide: cat HOW_TO_MONITOR.md

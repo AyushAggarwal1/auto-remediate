@@ -1,0 +1,227 @@
+╔═══════════════════════════════════════════════════════════════════════════╗
+║              AUTO-REMEDIATION SYSTEM - SIMPLE FLOW                        ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                          QUICK OVERVIEW                                 │
+└─────────────────────────────────────────────────────────────────────────┘
+
+    1. USER              2. JIRA           3. SYSTEM         4. CLOUD
+    ─────────────────────────────────────────────────────────────────────
+    
+    Change Status   →   Send Webhook  →   Analyze       →   Fix Issue
+    "In Progress"       to System         with AI           AWS/GitHub
+                                          (OpenAI)              │
+         ↑                                                      │
+         └──────────────────────────────────────────────────────┘
+              Update Ticket with Results
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        DETAILED FLOW                                    │
+└─────────────────────────────────────────────────────────────────────────┘
+
+┌──────────────┐
+│ 1. TRIGGER   │  User changes Jira ticket status to "In Progress"
+└──────┬───────┘
+       │
+       ↓
+┌──────────────┐
+│ 2. WEBHOOK   │  Jira sends POST request to your server
+└──────┬───────┘  URL: https://your-ngrok.app/webhook/jira
+       │
+       ↓
+┌──────────────┐
+│ 3. RECEIVE   │  Flask server receives and validates webhook
+└──────┬───────┘  Checks: event type, status change
+       │
+       ↓
+┌──────────────┐
+│ 4. FETCH     │  Get full ticket details from Jira API
+└──────┬───────┘  Gets: Title, Description, Comments
+       │
+       ↓
+┌──────────────┐
+│ 5. COMMENT   │  Add "🎯 Started..." comment to Jira
+└──────┬───────┘  User sees: Process has begun
+       │
+       ↓
+┌──────────────┐
+│ 6. ANALYZE   │  Send ticket to OpenAI GPT-4
+└──────┬───────┘  AI determines: Issue type, bucket name, action
+       │
+       ↓
+┌──────────────┐
+│ 7. ROUTE     │  Direct to appropriate handler
+└──────┬───────┘  aws_s3_security → AWS Handler
+       │          code_bug → GitHub Handler
+       │
+       ↓
+┌──────────────┐
+│ 8. EXECUTE   │  Make AWS API calls or create GitHub PR
+└──────┬───────┘  S3: Block public access, set private ACL
+       │          GitHub: Create branch, commit, open PR
+       │
+       ↓
+┌──────────────┐
+│ 9. VERIFY    │  Confirm changes were applied
+└──────┬───────┘  Check: Settings actually changed
+       │
+       ↓
+┌──────────────┐
+│10. REPORT    │  Update Jira with results
+└──────┬───────┘  Comment: "✅ Completed!" with details
+       │
+       ↓
+┌──────────────┐
+│11. COMPLETE  │  User sees success message and details
+└──────────────┘  Total time: 8-15 seconds
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    S3 REMEDIATION SPECIFIC                              │
+└─────────────────────────────────────────────────────────────────────────┘
+
+    Ticket: "Public S3 Bucket - my-bucket"
+       │
+       ↓
+    OpenAI Understands
+       │
+       ├─ Type: aws_s3_security
+       ├─ Bucket: my-bucket
+       └─ Action: make_private
+       │
+       ↓
+    AWS Handler Executes
+       │
+       ├─ Step 1: put_public_access_block()
+       │          ├─ BlockPublicAcls: True
+       │          ├─ IgnorePublicAcls: True
+       │          ├─ BlockPublicPolicy: True
+       │          └─ RestrictPublicBuckets: True
+       │
+       ├─ Step 2: put_bucket_acl('private')
+       │          └─ Only owner has access
+       │
+       └─ Step 3: Verify changes applied
+       │
+       ↓
+    Result: Bucket is now PRIVATE! 🔒
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                         TIMING FLOW                                     │
+└─────────────────────────────────────────────────────────────────────────┘
+
+Time    What Happens                    Where You See It
+────────────────────────────────────────────────────────────────────────────
+0s      Status changed                  Jira UI
+        
+1s      Webhook sent                    Jira → System
+        
+2s      Webhook received                Terminal: POST /webhook/jira 200
+        
+3s      Ticket fetched                  Terminal: Processing ticket...
+        
+4s      Comment added                   Jira: "🎯 Started..."
+        
+6s      AI analyzing                    Terminal: Analyzing with OpenAI...
+        
+8s      Type identified                 Terminal: Remediation type: aws_s3_security
+        
+9s      Fixing bucket                   Terminal: Remediating S3 bucket...
+        
+11s     Verification                    Terminal: Successfully blocked...
+        
+12s     Final comment                   Jira: "✅ Completed!"
+        
+13s     User sees result                Jira UI refreshed
+────────────────────────────────────────────────────────────────────────────
+TOTAL: ~13 seconds from status change to completion!
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                      DECISION FLOW                                      │
+└─────────────────────────────────────────────────────────────────────────┘
+
+                    Webhook Event
+                         │
+                    ┌────┴────┐
+                    │ Type?   │
+                    └────┬────┘
+                         │
+            ┌────────────┼────────────┐
+            │                         │
+      issue_updated              Other (ignored)
+            │
+       ┌────┴────┐
+       │ Status? │
+       └────┬────┘
+            │
+    ┌───────┴────────┐
+    │                │
+In Progress      Other (ignored)
+Remediate
+    │
+    ↓
+Get Ticket
+    │
+    ↓
+OpenAI Analysis
+    │
+    ├─────────────┬─────────────┐
+    │             │             │
+aws_s3_sec    code_bug      manual
+    │             │             │
+AWS Handler   GitHub Handler  Comment
+    │             │             │
+    └─────────────┴─────────────┘
+                  │
+            Update Jira
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+┌─────────────────────────────────────────────────────────────────────────┐
+│                      COMPONENT FLOW                                     │
+└─────────────────────────────────────────────────────────────────────────┘
+
+    ┌────────────┐
+    │   JIRA     │ ←─────────────────────┐
+    └─────┬──────┘                        │
+          │ Webhook                       │ Comments
+          ↓                               │
+    ┌────────────┐                        │
+    │   ngrok    │                        │
+    │   Tunnel   │                        │
+    └─────┬──────┘                        │
+          │ Forward                       │
+          ↓                               │
+    ┌────────────┐                        │
+    │   Flask    │ ────────────────────────┘
+    │   Server   │ Updates
+    └─────┬──────┘
+          │ Calls
+          ↓
+    ┌────────────────────────────────┐
+    │       OpenAI GPT-4             │
+    │  "Analyze this ticket..."      │
+    └─────┬──────────────────────────┘
+          │ Returns analysis
+          ↓
+    ┌─────┴───────────────┐
+    │                     │
+    ↓                     ↓
+┌─────────┐         ┌──────────┐
+│   AWS   │         │  GitHub  │
+│   S3    │         │   API    │
+└─────────┘         └──────────┘
+Fix bucket          Create PR
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+For interactive diagrams, open: FLOW_DIAGRAM.md
+(Contains Mermaid diagrams that render in GitHub/GitLab/VS Code)
